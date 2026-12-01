@@ -1,3 +1,6 @@
+## 1.13.4 <sub><sup>(_1 December 2026_)</sup></sub>
+- Fix `KeyError` when an existing DLL is imported by another binary in the wheel, and certain command-line flags are used.
+
 ## 1.13.3 <sub><sup>(_24 November 2026_)</sup></sub>
 - Don't vendor `vcruntime140.dll` for wheels targeting PyPy v8.
 - Update GitHub Actions.
