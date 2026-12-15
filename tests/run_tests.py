@@ -5,6 +5,7 @@ import io
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -245,6 +246,23 @@ class RepairTestCase(TestCase):
                     continue
                 self.assertTrue(is_mangled(path.name), f'{path.name} is mangled')
         import_iknowpy()
+
+    def test_read_only_dll(self):
+        """Repair can rewrite a copy of a read-only DLL."""
+        whl_name = 'iknowpy-1.5.3-cp312-cp312-win_amd64.whl'
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dll_path = shutil.copyfile('iknowpy/iKnowEngine.dll', os.path.join(tmpdir, 'iKnowEngine.dll'))
+            original_mode = os.stat(dll_path).st_mode
+            os.chmod(dll_path, stat.S_IREAD)
+            try:
+                check_call(['delvewheel', 'repair', '--add-path', os.pathsep.join((tmpdir, 'iknowpy')),
+                            '--wheel-dir', tmpdir, os.path.join('iknowpy', whl_name)])
+                self.assertFalse(os.stat(dll_path).st_mode & stat.S_IWUSR)
+            finally:
+                os.chmod(dll_path, original_mode)
+            with zipfile.ZipFile(os.path.join(tmpdir, whl_name)) as wheel:
+                libs = zipfile.Path(wheel, 'iknowpy.libs/')
+                self.assertTrue(any(path.name.startswith('iKnowEngine-') and is_mangled(path.name) for path in libs.iterdir()))
 
     def test_not_found(self):
         """DLL not found"""
