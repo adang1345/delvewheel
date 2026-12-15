@@ -12,6 +12,7 @@ import pathlib
 import pprint
 import re
 import shutil
+import stat
 import sys
 import tempfile
 import typing
@@ -926,7 +927,9 @@ class WheelRepair:
         for dependency_path in dependency_paths_outside_wheel | extra_dependency_paths:
             if _Config.verbose >= 1:
                 print(f'copying {dependency_path} -> {os.path.join(libs_dir, os.path.basename(dependency_path))}')
-            shutil.copy2(dependency_path, libs_dir)
+            copied_path = shutil.copy2(dependency_path, libs_dir)
+            # copy2 preserves read-only permissions, but repair may rewrite the copy.
+            os.chmod(copied_path, os.stat(copied_path).st_mode | stat.S_IWUSR)
         dependency_paths_outside_wheel_copied = {os.path.join(libs_dir, os.path.basename(dependency_path)) for dependency_path in dependency_paths_outside_wheel}
         for associated_path in associated_paths:
             if _Config.verbose >= 1:
